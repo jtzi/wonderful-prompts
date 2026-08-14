@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>测一测你当前阶段该做什么</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #e8ebe4;
+      --bg-mid: #d9e0d8;
+      --bg-bottom: #c9d4cf;
+      --surface: rgba(255, 252, 248, 0.72);
+      --ink: #4a524c;
+      --ink-soft: #6b746e;
+      --muted: #8a938c;
+      --line: rgba(90, 102, 94, 0.14);
+      --accent: #8fa39a;
+      --accent-deep: #6f857c;
+      --choice-a: #b7c4b8;
+      --choice-b: #c4b7b0;
+      --choice-a-active: #8fa39a;
+      --choice-b-active: #a89288;
+      --result-bg: rgba(255, 252, 248, 0.88);
+      --shadow: 0 18px 50px rgba(74, 82, 76, 0.08);
+      --radius: 18px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: "Noto Sans SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 120% 80% at 10% -10%, #f2ebe3 0%, transparent 55%),
+        radial-gradient(ellipse 90% 70% at 100% 20%, #d6e0dc 0%, transparent 50%),
+        linear-gradient(165deg, var(--bg-top), var(--bg-mid) 45%, var(--bg-bottom));
+      background-attachment: fixed;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      width: min(100%, 560px);
+      margin: 0 auto;
+      padding: 2.4rem 1.25rem calc(3rem + var(--safe-bottom));
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 2.2rem;
+      animation: rise 0.7s ease both;
+    }
+
+    .brand {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(1.65rem, 5.5vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .subtitle {
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+      color: var(--ink-soft);
+    }
+
+    .progress {
+      display: flex;
+      gap: 0.45rem;
+      justify-content: center;
+      margin-top: 1.35rem;
+    }
+
+    .progress span {
+      width: 2rem;
+      height: 0.28rem;
+      border-radius: 999px;
+      background: rgba(111, 133, 124, 0.22);
+      transition: background 0.35s ease, transform 0.35s ease;
+    }
+
+    .progress span.done {
+      background: var(--accent-deep);
+      transform: scaleX(1.05);
+    }
+
+    .quiz {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .question {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem 1.15rem 1.2rem;
+      box-shadow: var(--shadow);
+      animation: rise 0.65s ease both;
+    }
+
+    .question:nth-child(1) { animation-delay: 0.08s; }
+    .question:nth-child(2) { animation-delay: 0.16s; }
+    .question:nth-child(3) { animation-delay: 0.24s; }
+
+    .q-label {
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.55rem;
+    }
+
+    .q-title {
+      font-family: "Noto Serif SC", serif;
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 1.05rem;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.7rem;
+    }
+
+    .choice {
+      appearance: none;
+      border: 1.5px solid transparent;
+      border-radius: 14px;
+      min-height: 3.4rem;
+      padding: 0.95rem 1rem;
+      font: inherit;
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .choice[data-option="A"] {
+      background: color-mix(in srgb, var(--choice-a) 55%, white);
+    }
+
+    .choice[data-option="B"] {
+      background: color-mix(in srgb, var(--choice-b) 55%, white);
+    }
+
+    .choice:hover {
+      transform: translateY(-1px);
+    }
+
+    .choice:active {
+      transform: scale(0.985);
+    }
+
+    .choice.selected[data-option="A"] {
+      background: color-mix(in srgb, var(--choice-a-active) 42%, white);
+      border-color: var(--choice-a-active);
+      box-shadow: 0 8px 22px rgba(111, 133, 124, 0.18);
+    }
+
+    .choice.selected[data-option="B"] {
+      background: color-mix(in srgb, var(--choice-b-active) 38%, white);
+      border-color: var(--choice-b-active);
+      box-shadow: 0 8px 22px rgba(168, 146, 136, 0.18);
+    }
+
+    .badge {
+      flex-shrink: 0;
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--ink-soft);
+    }
+
+    .choice.selected .badge {
+      background: var(--accent-deep);
+      color: #f7faf8;
+    }
+
+    .choice.selected[data-option="B"] .badge {
+      background: var(--choice-b-active);
+    }
+
+    .actions {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      animation: rise 0.7s ease both;
+      animation-delay: 0.3s;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      min-height: 3.25rem;
+      padding: 0.9rem 1.4rem;
+      font: inherit;
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #f7faf8;
+      background: linear-gradient(135deg, #7f958b, #6a8077);
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(106, 128, 119, 0.28);
+      transition: opacity 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 32px rgba(106, 128, 119, 0.32);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0.4rem;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+
+    .result {
+      display: none;
+      margin-top: 1.4rem;
+      background: var(--result-bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.45rem 1.2rem 1.3rem;
+      box-shadow: var(--shadow);
+      animation: softIn 0.45s ease both;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result-kicker {
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      color: var(--accent-deep);
+      margin-bottom: 0.45rem;
+    }
+
+    .result-title {
+      font-family: "Noto Serif SC", serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 0.7rem;
+      color: var(--ink);
+    }
+
+    .result-body {
+      color: var(--ink-soft);
+      font-size: 0.98rem;
+    }
+
+    .result-tip {
+      margin-top: 1rem;
+      padding-top: 0.95rem;
+      border-top: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 0.95rem;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes softIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @media (min-width: 480px) {
+      .page {
+        padding-top: 3.2rem;
+      }
+
+      .choices {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .choice {
+        min-height: 4.2rem;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <h1 class="brand">测一测你当前阶段该做什么</h1>
+      <p class="subtitle">三道轻问，帮你看清下一步的方向</p>
+      <div class="progress" id="progress" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </header>
+
+    <section class="quiz" id="quiz" aria-label="人生目标测试">
+      <article class="question" data-q="0">
+        <p class="q-label">第一题</p>
+        <h2 class="q-title">你更喜欢独自思考，还是团队合作？</h2>
+        <div class="choices">
+          <button type="button" class="choice" data-option="A" aria-pressed="false">
+            <span class="badge">A</span>
+            <span>独自思考，把事情想清楚再行动</span>
+          </button>
+          <button type="button" class="choice" data-option="B" aria-pressed="false">
+            <span class="badge">B</span>
+            <span>团队合作，在交流中找到灵感</span>
+          </button>
+        </div>
+      </article>
+
+      <article class="question" data-q="1">
+        <p class="q-label">第二题</p>
+        <h2 class="q-title">面对不确定时，你更倾向稳扎稳打，还是大胆尝试？</h2>
+        <div class="choices">
+          <button type="button" class="choice" data-option="A" aria-pressed="false">
+            <span class="badge">A</span>
+            <span>稳扎稳打，一步一步把基础打牢</span>
+          </button>
+          <button type="button" class="choice" data-option="B" aria-pressed="false">
+            <span class="badge">B</span>
+            <span>大胆尝试，先行动再边走边调</span>
+          </button>
+        </div>
+      </article>
+
+      <article class="question" data-q="2">
+        <p class="q-label">第三题</p>
+        <h2 class="q-title">此刻的你，更渴望成长突破，还是内心安定？</h2>
+        <div class="choices">
+          <button type="button" class="choice" data-option="A" aria-pressed="false">
+            <span class="badge">A</span>
+            <span>成长突破，想看见自己的新可能</span>
+          </button>
+          <button type="button" class="choice" data-option="B" aria-pressed="false">
+            <span class="badge">B</span>
+            <span>内心安定，想把生活节奏放慢一点</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <div class="actions">
+      <p class="hint" id="hint">请完成全部题目后查看结果</p>
+      <button type="button" class="btn-primary" id="submitBtn" disabled>查看结果</button>
+      <button type="button" class="btn-ghost" id="resetBtn" hidden>重新测一次</button>
+    </div>
+
+    <section class="result" id="result" aria-live="polite">
+      <p class="result-kicker">你当前阶段的建议</p>
+      <h2 class="result-title" id="resultTitle"></h2>
+      <p class="result-body" id="resultBody"></p>
+      <p class="result-tip" id="resultTip"></p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const answers = [null, null, null];
+      const progressDots = document.querySelectorAll("#progress span");
+      const submitBtn = document.getElementById("submitBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const hint = document.getElementById("hint");
+      const result = document.getElementById("result");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultBody = document.getElementById("resultBody");
+      const resultTip = document.getElementById("resultTip");
+
+      const results = {
+        AAA: {
+          title: "深耕内功的阶段",
+          body: "你现在更适合安静地把一件事想透、做扎实。与其四处开花，不如先把核心能力打磨到让自己安心。",
+          tip: "本周可以做：选一个小主题，连续三天只做这一件事。"
+        },
+        AAB: {
+          title: "稳中求定的阶段",
+          body: "你并不拒绝成长，但更需要节奏感。把目标拆小，让日常有可预期的秩序，心会更稳。",
+          tip: "本周可以做：固定一个「不被打扰」的半小时，只留给自己。"
+        },
+        ABA: {
+          title: "谨慎试错的阶段",
+          body: "你愿意尝试新可能，但更信任自己的判断。适合做小范围实验，而不是一次性押上全部精力。",
+          tip: "本周可以做：用两天完成一个最小尝试，再决定要不要继续。"
+        },
+        ABB: {
+          title: "温柔探索的阶段",
+          body: "你想换换空气，但不必用力过猛。用轻松的方式接触新事物，比逼自己冲刺更适合现在的你。",
+          tip: "本周可以做：尝试一件低压力的新鲜事，只为感受，不为结果。"
+        },
+        BAA: {
+          title: "协同成长的阶段",
+          body: "和人一起做事，会让你更有能量。找一位能互相提醒的伙伴，把目标变成共同推进的节奏。",
+          tip: "本周可以做：约一个人同步进度，哪怕只聊十五分钟。"
+        },
+        BAB: {
+          title: "安稳同行的阶段",
+          body: "你重视连接，也渴望安定。把精力放在维护重要关系、整理生活节奏上，会比追逐新目标更有收获。",
+          tip: "本周可以做：主动联系一位让你安心的人，好好聊一次。"
+        },
+        BBA: {
+          title: "大胆推进的阶段",
+          body: "你现在的能量偏外向、偏行动。适合把想法抛进现实里，在协作与反馈中快速迭代。",
+          tip: "本周可以做：公开一个小目标，邀请别人一起盯着你完成。"
+        },
+        BBB: {
+          title: "松弛重启的阶段",
+          body: "你更需要空间和呼吸感。先放下「必须做成什么」的压力，让身心回到柔软的状态，再谈下一步。",
+          tip: "本周可以做：给自己安排一次无目的的放松，不带任何 KPI。"
+        }
+      };
+
+      function updateProgress() {
+        const done = answers.filter(Boolean).length;
+        progressDots.forEach((dot, i) => {
+          dot.classList.toggle("done", i < done);
+        });
+        const complete = done === 3;
+        submitBtn.disabled = !complete;
+        hint.textContent = complete
+          ? "可以查看你的阶段建议了"
+          : "请完成全部题目后查看结果";
+      }
+
+      document.querySelectorAll(".question").forEach((block) => {
+        const qIndex = Number(block.dataset.q);
+        const buttons = block.querySelectorAll(".choice");
+
+        buttons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            buttons.forEach((b) => {
+              b.classList.remove("selected");
+              b.setAttribute("aria-pressed", "false");
+            });
+            btn.classList.add("selected");
+            btn.setAttribute("aria-pressed", "true");
+            answers[qIndex] = btn.dataset.option;
+            updateProgress();
+          });
+        });
+      });
+
+      submitBtn.addEventListener("click", () => {
+        if (answers.some((a) => !a)) return;
+        const key = answers.join("");
+        const data = results[key] || results.AAA;
+        resultTitle.textContent = data.title;
+        resultBody.textContent = data.body;
+        resultTip.textContent = data.tip;
+        result.classList.add("show");
+        resetBtn.hidden = false;
+        hint.textContent = "";
+        result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+
+      resetBtn.addEventListener("click", () => {
+        answers.fill(null);
+        document.querySelectorAll(".choice").forEach((btn) => {
+          btn.classList.remove("selected");
+          btn.setAttribute("aria-pressed", "false");
+        });
+        result.classList.remove("show");
+        resetBtn.hidden = true;
+        updateProgress();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      updateProgress();
+    })();
+  </script>
+</body>
+</html>
